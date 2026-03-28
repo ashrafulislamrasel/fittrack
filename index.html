@@ -392,10 +392,18 @@ function saveWeights(v){localStorage.setItem('ft_wts',JSON.stringify(v))}
 function chkSvg(){return`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="#1a2200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 function mkChk(done,id){return`<div class="ex-chk${done?' done':''}" id="${id}">${done?chkSvg():''}</div>`}
 
+function getPrevSaturday(dateStr){
+  const d=new Date(dateStr);
+  const dow=d.getDay();
+  const offset=dow===6?0:(dow+1);
+  d.setDate(d.getDate()-offset);
+  return d;
+}
 function getCurrentWeek(){
-  const s=new Date(START_DATE),n=new Date(TODAY);
-  const diff=Math.floor((n-s)/(86400000));
-  return Math.min(8,Math.max(1,Math.ceil((diff+1)/7)));
+  const weekStart=getPrevSaturday(START_DATE);
+  const todayStart=getPrevSaturday(TODAY);
+  const diff=Math.floor((todayStart-weekStart)/(86400000*7));
+  return Math.min(8,Math.max(1,diff+1));
 }
 function getPhaseLabel(w){
   if(w<=2)return'Foundation Phase — 2 rounds';
@@ -594,27 +602,31 @@ function renderProgress(){
       scales:{x:{grid:{color:'#272727'},ticks:{color:'#666',font:{size:10}}},y:{grid:{color:'#272727'},ticks:{color:'#666',font:{size:10},callback:v=>v+' kg'},suggestedMin:65,suggestedMax:82}}}
   });
 
-  // Weekly bars
-  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  // Weekly bars — week starts Saturday
+  const days=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
   const rows=[];
-  for(let i=6;i>=0;i--){
-    const d=new Date();d.setDate(d.getDate()-i);
+  // Find last Saturday (or today if today is Saturday)
+  const now=new Date();
+  const todayDow=now.getDay(); // 0=Sun,6=Sat
+  const daysFromSat=todayDow===6?0:todayDow+1; // how many days since last Saturday
+  for(let i=0;i<7;i++){
+    const d=new Date();d.setDate(d.getDate()-daysFromSat+i);
     const ds=d.toISOString().slice(0,10);
+    const isFuture=ds>TODAY;
     const log=getLog(ds);
     const exs=getExs();const rounds=log.rounds||3;
     const totalEx=exs.length*rounds;let doneEx=0;
     if(log.exercises){for(let r=1;r<=rounds;r++)exs.forEach(e=>{if(log.exercises[e.id+'_r'+r])doneEx++})}
-    const pct=totalEx?Math.round(doneEx/totalEx*100):0;
-    const di=d.getDay()===0?6:d.getDay()-1;
-    rows.push({day:days[di],pct,steps:log.steps||0,isT:ds===TODAY});
+    const pct=isFuture?null:(totalEx?Math.round(doneEx/totalEx*100):0);
+    rows.push({day:days[i],pct,steps:log.steps||0,isT:ds===TODAY,future:isFuture});
   }
   const sum=document.getElementById('weekly-sum');
   sum.innerHTML=rows.map(r=>`
     <div class="week-row">
-      <span class="wday" style="color:${r.isT?'var(--green)':'var(--muted)'}">${r.day}</span>
-      <div class="wbar-bg"><div class="wbar-fill" style="width:${r.pct}%;background:${r.pct>=80?'var(--green)':r.pct>=40?'var(--orange)':'var(--muted)'}"></div></div>
-      <span class="wpct">${r.pct}%</span>
-      <span class="wsteps">${r.steps.toLocaleString()} 👟</span>
+      <span class="wday" style="color:${r.isT?'var(--green)':r.future?'#444':'var(--muted)'}">${r.day}</span>
+      <div class="wbar-bg"><div class="wbar-fill" style="width:${r.future?0:r.pct}%;background:${r.pct>=80?'var(--green)':r.pct>=40?'var(--orange)':'var(--muted)'}"></div></div>
+      <span class="wpct" style="color:${r.future?'#333':'var(--muted)'}">${r.future?'—':r.pct+'%'}</span>
+      <span class="wsteps" style="color:${r.future?'#333':'var(--muted)'}">${r.future?'—':r.steps.toLocaleString()+' 👟'}</span>
     </div>`).join('');
 }
 
