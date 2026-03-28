@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>FitTrack — 8 Week Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --green: #C5F500;
+  --green-dark: #1a2200;
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --card: #1a1a1a;
+  --border: #272727;
+  --text: #f0f0ee;
+  --muted: #777;
+  --danger: #ff4f4f;
+  --orange: #ff8c00;
+  --radius: 16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;max-width:480px;margin:0 auto;padding-bottom:88px;overflow-x:hidden}
+::-webkit-scrollbar{width:0}
+
+/* HEADER */
+.hdr{padding:22px 20px 14px;display:flex;justify-content:space-between;align-items:flex-start}
+.hdr-date{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.hdr-title{font-family:'Bebas Neue',sans-serif;font-size:36px;line-height:1;letter-spacing:.04em}
+.streak{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);padding:8px 14px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
+
+/* WEEK BANNER */
+.week-banner{margin:0 20px 18px;background:var(--green);border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.wb-label{font-size:11px;font-weight:600;color:#3a5500;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+.wb-week{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--green-dark);line-height:1}
+.wb-phase{font-size:12px;color:#3a5500;margin-top:3px}
+.week-dots{display:flex;gap:5px;margin-bottom:5px;justify-content:flex-end}
+.wd{width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.15)}
+.wd.done{background:rgba(0,0,0,.4)}
+.wd.active{background:var(--green-dark)}
+.wb-prog{font-size:11px;color:#3a5500;text-align:right}
+
+/* TAB NAV */
+.tab-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100;padding:8px 0 max(10px,env(safe-area-inset-bottom))}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;font-size:10px;color:var(--muted);cursor:pointer;transition:color .15s;border:none;background:none;font-family:'DM Sans',sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.07em}
+.tab-btn.active{color:var(--green)}
+.tab-btn svg{width:20px;height:20px;stroke-width:1.8}
+
+/* SECTIONS */
+.tab-content{display:none}.tab-content.active{display:block}
+.sec{margin:0 20px 16px}
+.sec-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.badge-opt{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;background:rgba(255,140,0,.15);color:var(--orange);border:1px solid rgba(255,140,0,.25)}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card+.card{margin-top:10px}
+
+/* PROGRESS RING */
+.ring-wrap{padding:18px 20px;display:flex;align-items:center;gap:18px}
+.ring-pct{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;color:var(--green)}
+.ring-sub{font-size:14px;font-weight:500;margin-top:2px}
+.ring-detail{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* EXERCISE ITEMS */
+.ex-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);cursor:pointer;transition:background .1s;user-select:none}
+.ex-item:first-child{border-top:none}
+.ex-item:active{background:rgba(255,255,255,.03)}
+.ex-chk{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.ex-chk.done{background:var(--green);border-color:var(--green)}
+.ex-chk svg{display:none;width:12px;height:12px}
+.ex-chk.done svg{display:block}
+.ex-name{flex:1;font-size:14px}
+.ex-name.done{text-decoration:line-through;color:var(--muted)}
+.ex-detail{font-size:12px;color:var(--muted);white-space:nowrap}
+.ex-del{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px 6px;font-size:20px;line-height:1;transition:color .15s}
+.ex-del:hover{color:var(--danger)}
+
+/* ROUND BTNS */
+.rounds-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.rounds-lbl{font-size:13px;color:var(--muted);flex:1}
+.r-btn{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--border);background:none;color:var(--text);font-weight:600;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.r-btn.active{background:var(--green);border-color:var(--green);color:var(--green-dark)}
+
+/* ROUND LABEL */
+.round-label{padding:8px 16px 2px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+
+/* TRACKERS */
+.tracker-row{display:flex;gap:10px}
+.tracker-card{flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.tr-icon{font-size:20px;margin-bottom:4px}
+.tr-val{font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--green);line-height:1}
+.tr-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.tr-ctrls{display:flex;gap:6px}
+.t-btn{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:18px;padding:6px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background .1s}
+.t-btn:active{background:var(--border)}
+.steps-in{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:15px;padding:8px 10px;font-family:'DM Sans',sans-serif;outline:none;margin-top:8px}
+.steps-in:focus{border-color:var(--green)}
+
+/* WEIGHT */
+.w-log{padding:16px}
+.w-row{display:flex;gap:10px;align-items:center}
+.w-in{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:28px;font-family:'Bebas Neue',sans-serif;padding:10px 14px;outline:none;min-width:0}
+.w-in:focus{border-color:var(--green)}
+.log-btn{background:var(--green);color:var(--green-dark);border:none;border-radius:10px;padding:12px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.w-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.w-stat{text-align:center}
+.w-stat-v{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--green)}
+.w-stat-l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.chart-wrap{padding:4px 14px 14px;position:relative;height:160px}
+
+/* DIET */
+.diet-cat{padding:10px 16px 4px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;background:rgba(255,255,255,.02)}
+.rule-item{display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid var(--border);cursor:pointer;user-select:none}
+.rule-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;transition:opacity .2s}
+.rule-text{flex:1;font-size:13px}
+.rule-text.done{text-decoration:line-through;color:var(--muted)}
+
+/* PLAN */
+.plan-phase{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:10px;transition:border-color .2s}
+.plan-phase.active-phase{border-color:var(--green)}
+.plan-hdr{padding:12px 16px;background:var(--surface);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.plan-phase-name{font-weight:600;font-size:14px}
+.plan-weeks{font-size:12px;color:var(--muted)}
+.plan-ex{display:flex;align-items:center;padding:10px 16px;border-top:1px solid var(--border);font-size:13px;gap:10px}
+.plan-ex-name{flex:1}
+.plan-ex-tgt{color:var(--muted);font-size:12px}
+
+/* ADD FORM */
+.add-form{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.add-in{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;padding:9px 12px;font-family:'DM Sans',sans-serif;outline:none;min-width:0}
+.add-in:focus{border-color:var(--green)}
+.add-btn{background:var(--green);color:var(--green-dark);border:none;border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+
+/* WEEKLY BARS */
+.week-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.week-row:last-child{border-bottom:none}
+.wday{font-size:12px;font-weight:600;min-width:30px}
+.wbar-bg{flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.wbar-fill{height:100%;border-radius:99px;transition:width .5s ease}
+.wpct{font-size:12px;color:var(--muted);min-width:34px;text-align:right}
+.wsteps{font-size:12px;color:var(--muted);min-width:68px;text-align:right}
+
+/* MISC */
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <div class="hdr">
+    <div>
+      <div class="hdr-date" id="hdr-date"></div>
+      <div class="hdr-title">FITTRACK</div>
+    </div>
+    <div class="streak">🔥 <span id="streak-num">0</span>&nbsp;day streak</div>
+  </div>
+
+  <div class="week-banner">
+    <div>
+      <div class="wb-label">Current phase</div>
+      <div class="wb-week" id="wb-week">WEEK 1</div>
+      <div class="wb-phase" id="wb-phase">Foundation Phase</div>
+    </div>
+    <div>
+      <div class="week-dots" id="week-dots"></div>
+      <div class="wb-prog" id="wb-prog"></div>
+    </div>
+  </div>
+
+  <!-- TODAY -->
+  <div class="tab-content active" id="tab-today">
+
+    <div class="sec">
+      <div class="card">
+        <div class="ring-wrap">
+          <svg width="84" height="84" viewBox="0 0 84 84" style="flex-shrink:0">
+            <circle cx="42" cy="42" r="34" fill="none" stroke="#272727" stroke-width="9"/>
+            <circle id="ring-c" cx="42" cy="42" r="34" fill="none" stroke="#C5F500" stroke-width="9"
+              stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6"
+              transform="rotate(-90 42 42)" style="transition:stroke-dashoffset .6s ease"/>
+          </svg>
+          <div>
+            <div class="ring-pct" id="ring-pct">0%</div>
+            <div class="ring-sub" id="ring-sub">Today's completion</div>
+            <div class="ring-detail" id="ring-detail"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">☀️ Morning workout</div>
+      <div class="card">
+        <div class="rounds-bar">
+          <span class="rounds-lbl">Rounds to complete</span>
+          <button class="r-btn active" id="rb1" onclick="setRounds(1)">1</button>
+          <button class="r-btn" id="rb2" onclick="setRounds(2)">2</button>
+          <button class="r-btn" id="rb3" onclick="setRounds(3)">3</button>
+        </div>
+        <div id="ex-list"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">🏢 Office hacks</div>
+      <div class="card" id="office-card"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">🌙 Night workout <span class="badge-opt">optional</span></div>
+      <div class="card" id="night-card"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">📊 Today's tracking</div>
+      <div class="tracker-row">
+        <div class="tracker-card">
+          <div class="tr-icon">👟</div>
+          <div class="tr-val" id="steps-v">0</div>
+          <div class="tr-lbl">Steps today</div>
+          <input class="steps-in" type="number" placeholder="Enter steps" id="steps-in" oninput="saveSteps()">
+        </div>
+        <div class="tracker-card">
+          <div class="tr-icon">💧</div>
+          <div class="tr-val" id="water-v">0</div>
+          <div class="tr-lbl">Glasses water</div>
+          <div class="tr-ctrls" style="margin-top:10px">
+            <button class="t-btn" onclick="adj('water',-1)">−</button>
+            <button class="t-btn" onclick="adj('water',1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /today -->
+
+  <!-- PROGRESS -->
+  <div class="tab-content" id="tab-progress">
+    <div class="sec" style="margin-top:8px">
+      <div class="sec-title">⚖️ Log weight</div>
+      <div class="card">
+        <div class="w-log">
+          <div class="w-row">
+            <input class="w-in" type="number" step="0.1" placeholder="79.0" id="w-in">
+            <button class="log-btn" onclick="logWeight()">Log kg</button>
+          </div>
+          <div class="w-stats">
+            <div class="w-stat"><div class="w-stat-v" id="ws-start">79.0</div><div class="w-stat-l">Start</div></div>
+            <div class="w-stat"><div class="w-stat-v" id="ws-cur">—</div><div class="w-stat-l">Current</div></div>
+            <div class="w-stat"><div class="w-stat-v" id="ws-lost">—</div><div class="w-stat-l">Lost kg</div></div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="wt-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">📅 Last 7 days</div>
+      <div class="card" id="weekly-sum"></div>
+    </div>
+  </div>
+
+  <!-- DIET -->
+  <div class="tab-content" id="tab-diet">
+    <div class="sec" style="margin-top:8px">
+      <div class="sec-title">🥗 Meals today</div>
+      <div class="card" id="diet-card"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">🚫 Rules to follow</div>
+      <div class="card" id="rules-card"></div>
+    </div>
+  </div>
+
+  <!-- PLAN -->
+  <div class="tab-content" id="tab-plan">
+    <div class="sec" style="margin-top:8px">
+      <div class="sec-title">📋 8-week progression</div>
+      <div id="plan-phases"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">✏️ Edit exercises</div>
+      <div class="card">
+        <div id="edit-exs"></div>
+        <div class="add-form">
+          <input class="add-in" type="text" placeholder="Exercise name" id="new-name" style="flex:2">
+          <input class="add-in" type="text" placeholder="Reps / time" id="new-detail">
+          <button class="add-btn" onclick="addEx()">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" id="nav-today" onclick="showTab('today')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Today
+  </button>
+  <button class="tab-btn" id="nav-progress" onclick="showTab('progress')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Progress
+  </button>
+  <button class="tab-btn" id="nav-diet" onclick="showTab('diet')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    Diet
+  </button>
+  <button class="tab-btn" id="nav-plan" onclick="showTab('plan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Plan
+  </button>
+</nav>
+
+<script>
+// ============ DATA ============
+const TODAY = new Date().toISOString().slice(0,10);
+const START_DATE = localStorage.getItem('ft_start') || TODAY;
+if (!localStorage.getItem('ft_start')) localStorage.setItem('ft_start', TODAY);
+
+const DEFAULT_EX = [
+  {id:'warmup',   name:'Warm-up',           detail:'2 min'},
+  {id:'squats',   name:'Squats',             detail:'20 reps'},
+  {id:'pushups',  name:'Push-ups',           detail:'10 reps'},
+  {id:'plank',    name:'Plank',              detail:'40 sec'},
+  {id:'jjacks',   name:'Jumping jacks',      detail:'1.5 min'},
+  {id:'mclimb',   name:'Mountain climbers',  detail:'25 reps'},
+];
+const OFFICE = [
+  {id:'o_walk',    name:'Walk 10 min after lunch'},
+  {id:'o_stairs',  name:'Used stairs instead of lift'},
+  {id:'o_stretch', name:'Stretched every 1 hour'},
+  {id:'o_steps',   name:'7,000+ steps reached'},
+];
+const NIGHT = [
+  {id:'n_plank',  name:'Plank 30 sec × 2'},
+  {id:'n_legr',   name:'Leg raises 10 reps'},
+];
+const DIET = [
+  {id:'d_bfast',  name:'2 eggs + banana  OR  oats + milk',                     cat:'Breakfast'},
+  {id:'d_lunch',  name:'1 cup rice + fish/chicken/dal + vegetables',            cat:'Lunch'},
+  {id:'d_snack',  name:'Tea (no sugar) + almonds or fruit',                     cat:'Snack 3–5 PM'},
+  {id:'d_dinner', name:'Roti + veg + protein  OR  protein + salad (light)',     cat:'Dinner'},
+  {id:'d_water',  name:'2.5–3 litres of water',                                 cat:'Hydration'},
+  {id:'d_sleep',  name:'6–7 hours of sleep tonight',                            cat:'Recovery'},
+];
+const RULES = [
+  {id:'r_nosd',  name:'No soft drinks today',    color:'#ff4f4f'},
+  {id:'r_nosug', name:'No sugar in tea',          color:'#ff4f4f'},
+  {id:'r_nofry', name:'No fried snacks',          color:'#ff4f4f'},
+  {id:'r_nolate',name:'No eating after 10 PM',    color:'#ff4f4f'},
+];
+const PHASES = [
+  {name:'Foundation Phase',  weeks:'Week 1–2', ex:[
+    {n:'Squats',           t:'20 reps, 2 rounds'},
+    {n:'Push-ups',         t:'10 reps, 2 rounds'},
+    {n:'Plank',            t:'40 sec, 2 rounds'},
+    {n:'Jumping jacks',    t:'1.5 min, 2 rounds'},
+    {n:'Mountain climbers',t:'25 reps, 2 rounds'},
+  ]},
+  {name:'Build Phase',       weeks:'Week 3–4', ex:[
+    {n:'Squats',           t:'20 reps, 3 rounds'},
+    {n:'Push-ups',         t:'12 reps, 3 rounds'},
+    {n:'Plank',            t:'45 sec, 3 rounds'},
+    {n:'Jumping jacks',    t:'1.5 min, 3 rounds'},
+    {n:'Mountain climbers',t:'25 reps, 3 rounds'},
+    {n:'Burpees (added)',  t:'5 reps, 3 rounds'},
+  ]},
+  {name:'Fat Melt Phase 🔥', weeks:'Week 5–8', ex:[
+    {n:'Squats',           t:'25 reps, 3 rounds'},
+    {n:'Push-ups',         t:'15 reps, 3 rounds'},
+    {n:'Plank',            t:'60 sec, 3 rounds'},
+    {n:'Jumping jacks',    t:'2 min, 3 rounds'},
+    {n:'Mountain climbers',t:'30 reps, 3 rounds'},
+    {n:'Burpees',          t:'8–10 reps, 3 rounds'},
+  ]},
+];
+
+// ============ STORAGE ============
+function getLog(d){try{return JSON.parse(localStorage.getItem('ft_l_'+d))||{}}catch{return{}}}
+function setLog(d,v){localStorage.setItem('ft_l_'+d,JSON.stringify(v))}
+function todayLog(){return getLog(TODAY)}
+function saveTodayLog(v){setLog(TODAY,v)}
+function getExs(){try{return JSON.parse(localStorage.getItem('ft_exs'))||DEFAULT_EX}catch{return DEFAULT_EX}}
+function saveExs(v){localStorage.setItem('ft_exs',JSON.stringify(v))}
+function getWeights(){try{return JSON.parse(localStorage.getItem('ft_wts'))||[{date:START_DATE,w:79}]}catch{return[{date:START_DATE,w:79}]}}
+function saveWeights(v){localStorage.setItem('ft_wts',JSON.stringify(v))}
+
+// ============ HELPERS ============
+function chkSvg(){return`<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="#1a2200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function mkChk(done,id){return`<div class="ex-chk${done?' done':''}" id="${id}">${done?chkSvg():''}</div>`}
+
+function getCurrentWeek(){
+  const s=new Date(START_DATE),n=new Date(TODAY);
+  const diff=Math.floor((n-s)/(86400000));
+  return Math.min(8,Math.max(1,Math.ceil((diff+1)/7)));
+}
+function getPhaseLabel(w){
+  if(w<=2)return'Foundation Phase — 2 rounds';
+  if(w<=4)return'Build Phase — 3 rounds';
+  return'Fat Melt Phase 🔥 — 3 rounds';
+}
+
+function calcStreak(){
+  let s=0,d=new Date();
+  for(let i=0;i<365;i++){
+    const ds=d.toISOString().slice(0,10);
+    const log=getLog(ds);
+    const exs=getExs();
+    const rounds=log.rounds||3;
+    let total=exs.length*rounds,done=0;
+    if(log.exercises){for(let r=1;r<=rounds;r++)exs.forEach(e=>{if(log.exercises[e.id+'_r'+r])done++})}
+    if(done<total*0.4)break;
+    s++;
+    d.setDate(d.getDate()-1);
+  }
+  return s;
+}
+
+// ============ TAB ============
+function showTab(t){
+  document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('nav-'+t).classList.add('active');
+  if(t==='progress')renderProgress();
+  if(t==='diet')renderDiet();
+  if(t==='plan')renderPlan();
+}
+
+// ============ TODAY ============
+function initToday(){
+  const log=todayLog();
+  const week=getCurrentWeek();
+
+  // Header
+  const d=new Date();
+  document.getElementById('hdr-date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+  // Week banner
+  document.getElementById('wb-week').textContent='WEEK '+week;
+  document.getElementById('wb-phase').textContent=getPhaseLabel(week);
+  const dotsEl=document.getElementById('week-dots');
+  dotsEl.innerHTML='';
+  for(let i=1;i<=8;i++){const x=document.createElement('div');x.className='wd'+(i<week?' done':i===week?' active':'');dotsEl.appendChild(x)}
+  document.getElementById('wb-prog').textContent=week+' of 8 weeks';
+
+  // Streak
+  document.getElementById('streak-num').textContent=calcStreak();
+
+  // Rounds
+  setRoundsUI(log.rounds||3);
+
+  // Exercises
+  renderExList();
+
+  // Office + Night
+  renderChecks('office-card',OFFICE,'office',log);
+  renderChecks('night-card',NIGHT,'night',log);
+
+  // Steps
+  document.getElementById('steps-in').value=log.steps||'';
+  document.getElementById('steps-v').textContent=(log.steps||0).toLocaleString();
+
+  // Water
+  document.getElementById('water-v').textContent=log.water||0;
+
+  updateRing();
+}
+
+function renderExList(){
+  const log=todayLog();
+  const exs=getExs();
+  const rounds=log.rounds||3;
+  const c=document.getElementById('ex-list');
+  c.innerHTML='';
+  for(let r=1;r<=rounds;r++){
+    if(rounds>1){
+      const lbl=document.createElement('div');
+      lbl.className='round-label';
+      lbl.textContent='Round '+r;
+      c.appendChild(lbl);
+    }
+    exs.forEach(ex=>{
+      const key=ex.id+'_r'+r;
+      const done=!!(log.exercises&&log.exercises[key]);
+      const el=document.createElement('div');
+      el.className='ex-item';
+      el.onclick=()=>toggleEx(key);
+      el.innerHTML=`${mkChk(done,'ck_'+key)}<span class="ex-name${done?' done':''}" id="en_${key}">${ex.name}</span><span class="ex-detail">${ex.detail}</span>`;
+      c.appendChild(el);
+    });
+  }
+}
+
+function renderChecks(cid,items,prefix,log){
+  const c=document.getElementById(cid);
+  c.innerHTML='';
+  items.forEach(item=>{
+    const done=!!(log[prefix]&&log[prefix][item.id]);
+    const el=document.createElement('div');
+    el.className='ex-item';
+    el.onclick=()=>toggleCheck(prefix,item.id);
+    el.innerHTML=`${mkChk(done,'ck_'+prefix+'_'+item.id)}<span class="ex-name${done?' done':''}" id="en_${prefix}_${item.id}">${item.name}</span>`;
+    c.appendChild(el);
+  });
+}
+
+function toggleEx(key){
+  const log=todayLog();
+  if(!log.exercises)log.exercises={};
+  log.exercises[key]=!log.exercises[key];
+  saveTodayLog(log);
+  const done=log.exercises[key];
+  updChk('ck_'+key,'en_'+key,done);
+  updateRing();
+}
+
+function toggleCheck(prefix,id){
+  const log=todayLog();
+  if(!log[prefix])log[prefix]={};
+  log[prefix][id]=!log[prefix][id];
+  saveTodayLog(log);
+  const done=log[prefix][id];
+  updChk('ck_'+prefix+'_'+id,'en_'+prefix+'_'+id,done);
+  updateRing();
+}
+
+function updChk(ckId,enId,done){
+  const ck=document.getElementById(ckId);
+  const en=document.getElementById(enId);
+  if(ck){ck.className='ex-chk'+(done?' done':'');ck.innerHTML=done?chkSvg():''}
+  if(en)en.className='ex-name'+(done?' done':'');
+}
+
+function setRounds(n){
+  const log=todayLog();log.rounds=n;saveTodayLog(log);
+  setRoundsUI(n);renderExList();updateRing();
+}
+function setRoundsUI(n){[1,2,3].forEach(i=>{const b=document.getElementById('rb'+i);if(b)b.className='r-btn'+(i===n?' active':'')})}
+
+function saveSteps(){
+  const v=parseInt(document.getElementById('steps-in').value)||0;
+  const log=todayLog();log.steps=v;saveTodayLog(log);
+  document.getElementById('steps-v').textContent=v.toLocaleString();
+}
+
+function adj(key,delta){
+  const log=todayLog();
+  log[key]=Math.max(0,Math.min(20,(log[key]||0)+delta));
+  saveTodayLog(log);
+  document.getElementById(key+'-v').textContent=log[key];
+}
+
+function updateRing(){
+  const log=todayLog();
+  const exs=getExs();
+  const rounds=log.rounds||3;
+  const totalEx=exs.length*rounds;
+  let doneEx=0;
+  if(log.exercises){for(let r=1;r<=rounds;r++)exs.forEach(e=>{if(log.exercises[e.id+'_r'+r])doneEx++})}
+  const offDone=log.office?Object.values(log.office).filter(Boolean).length:0;
+  const total=totalEx+OFFICE.length;
+  const done=doneEx+offDone;
+  const pct=total?Math.round(done/total*100):0;
+  const circ=213.6;
+  document.getElementById('ring-c').style.strokeDashoffset=circ-(circ*pct/100);
+  document.getElementById('ring-pct').textContent=pct+'%';
+  document.getElementById('ring-detail').textContent=done+'/'+total+' tasks done';
+  document.getElementById('ring-sub').textContent=pct===100?'🎉 Perfect day!':pct>=60?'Keep going!':'Today\'s completion';
+}
+
+// ============ PROGRESS ============
+let wtChart=null;
+
+function renderProgress(){
+  const wts=getWeights();
+  const cur=wts.length>0?wts[wts.length-1].w:null;
+  const start=79;
+  document.getElementById('ws-cur').textContent=cur?cur.toFixed(1):'—';
+  document.getElementById('ws-lost').textContent=cur?(start-cur).toFixed(1):'—';
+
+  // Chart
+  const ctx=document.getElementById('wt-chart').getContext('2d');
+  const labels=wts.map(x=>{const d=new Date(x.date);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})});
+  const data=wts.map(x=>x.w);
+  if(wtChart)wtChart.destroy();
+  wtChart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{data,borderColor:'#C5F500',backgroundColor:'rgba(197,245,0,.07)',borderWidth:2,pointBackgroundColor:'#C5F500',pointRadius:4,tension:.35,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' kg'}}},
+      scales:{x:{grid:{color:'#272727'},ticks:{color:'#666',font:{size:10}}},y:{grid:{color:'#272727'},ticks:{color:'#666',font:{size:10},callback:v=>v+' kg'},suggestedMin:65,suggestedMax:82}}}
+  });
+
+  // Weekly bars
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const rows=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    const log=getLog(ds);
+    const exs=getExs();const rounds=log.rounds||3;
+    const totalEx=exs.length*rounds;let doneEx=0;
+    if(log.exercises){for(let r=1;r<=rounds;r++)exs.forEach(e=>{if(log.exercises[e.id+'_r'+r])doneEx++})}
+    const pct=totalEx?Math.round(doneEx/totalEx*100):0;
+    const di=d.getDay()===0?6:d.getDay()-1;
+    rows.push({day:days[di],pct,steps:log.steps||0,isT:ds===TODAY});
+  }
+  const sum=document.getElementById('weekly-sum');
+  sum.innerHTML=rows.map(r=>`
+    <div class="week-row">
+      <span class="wday" style="color:${r.isT?'var(--green)':'var(--muted)'}">${r.day}</span>
+      <div class="wbar-bg"><div class="wbar-fill" style="width:${r.pct}%;background:${r.pct>=80?'var(--green)':r.pct>=40?'var(--orange)':'var(--muted)'}"></div></div>
+      <span class="wpct">${r.pct}%</span>
+      <span class="wsteps">${r.steps.toLocaleString()} 👟</span>
+    </div>`).join('');
+}
+
+function logWeight(){
+  const v=parseFloat(document.getElementById('w-in').value);
+  if(!v||v<30||v>250){alert('Enter a valid weight between 30–250 kg');return}
+  const wts=getWeights();
+  const idx=wts.findIndex(x=>x.date===TODAY);
+  if(idx>=0)wts[idx].w=v;else wts.push({date:TODAY,w:v});
+  wts.sort((a,b)=>a.date.localeCompare(b.date));
+  saveWeights(wts);
+  document.getElementById('w-in').value='';
+  renderProgress();
+}
+
+// ============ DIET ============
+function renderDiet(){
+  const log=todayLog();
+  const dc=document.getElementById('diet-card');
+  dc.innerHTML='';
+  let lastCat='';
+  DIET.forEach(item=>{
+    if(item.cat!==lastCat){
+      const h=document.createElement('div');h.className='diet-cat';h.textContent=item.cat;dc.appendChild(h);
+      lastCat=item.cat;
+    }
+    const done=!!(log.diet&&log.diet[item.id]);
+    const el=document.createElement('div');el.className='ex-item';el.onclick=()=>toggleDietItem(item.id,'diet','dd_','dt_');
+    el.innerHTML=`${mkChk(done,'dd_'+item.id)}<span class="ex-name${done?' done':''}" id="dt_${item.id}">${item.name}</span>`;
+    dc.appendChild(el);
+  });
+
+  const rc=document.getElementById('rules-card');
+  rc.innerHTML='';
+  RULES.forEach(item=>{
+    const done=!!(log.rules&&log.rules[item.id]);
+    const el=document.createElement('div');el.className='rule-item';el.onclick=()=>toggleDietItem(item.id,'rules','rd_','rt_');
+    el.innerHTML=`<div class="rule-dot" style="background:${item.color};opacity:${done?.25:1}"></div><span class="rule-text${done?' done':''}" id="rt_${item.id}">${item.name}</span>${mkChk(done,'rd_'+item.id)}`;
+    rc.appendChild(el);
+  });
+}
+
+function toggleDietItem(id,prefix,ckPfx,enPfx){
+  const log=todayLog();
+  if(!log[prefix])log[prefix]={};
+  log[prefix][id]=!log[prefix][id];
+  saveTodayLog(log);
+  updChk(ckPfx+id,enPfx+id,log[prefix][id]);
+}
+
+// ============ PLAN ============
+function renderPlan(){
+  const week=getCurrentWeek();
+  const pc=document.getElementById('plan-phases');
+  pc.innerHTML=PHASES.map((p,i)=>{
+    const isA=(week<=2&&i===0)||(week>=3&&week<=4&&i===1)||(week>=5&&i===2);
+    return`<div class="plan-phase${isA?' active-phase':''}">
+      <div class="plan-hdr">
+        <span class="plan-phase-name">${isA?'▶ ':''}${p.name}</span>
+        <span class="plan-weeks">${p.weeks}</span>
+      </div>
+      ${p.ex.map(e=>`<div class="plan-ex"><span class="plan-ex-name">${e.n}</span><span class="plan-ex-tgt">${e.t}</span></div>`).join('')}
+    </div>`;
+  }).join('');
+  renderEditExs();
+}
+
+function renderEditExs(){
+  const exs=getExs();
+  const c=document.getElementById('edit-exs');
+  c.innerHTML=exs.map((ex,i)=>`
+    <div class="ex-item">
+      <span class="ex-name" style="flex:1">${ex.name}</span>
+      <span class="ex-detail">${ex.detail}</span>
+      <button class="ex-del" onclick="delEx(${i})">×</button>
+    </div>`).join('');
+}
+
+function delEx(idx){
+  if(!confirm('Remove "'+getExs()[idx].name+'"?'))return;
+  const exs=getExs();exs.splice(idx,1);saveExs(exs);
+  renderEditExs();renderExList();updateRing();
+}
+
+function addEx(){
+  const name=document.getElementById('new-name').value.trim();
+  const detail=document.getElementById('new-detail').value.trim();
+  if(!name){alert('Enter an exercise name');return}
+  const exs=getExs();
+  exs.push({id:'c_'+Date.now(),name,detail});
+  saveExs(exs);
+  document.getElementById('new-name').value='';
+  document.getElementById('new-detail').value='';
+  renderEditExs();renderExList();updateRing();
+}
+
+// ============ INIT ============
+initToday();
+renderDiet();
+renderPlan();
+</script>
+</body>
+</html>
